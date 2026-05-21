@@ -1,0 +1,135 @@
+<div class="app-layout">
+
+  <!-- ── Navbar ── -->
+  <header class="navbar">
+    <div class="navbar-brand">
+      <span class="brand-icon">✓</span>
+      <span>Task Manager</span>
+    </div>
+    <div class="navbar-right">
+      <span class="user-badge">👤 {{ auth.currentUser?.username }}</span>
+      <button class="btn-logout" (click)="auth.logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- ── Stats bar ── -->
+  <div class="stats-bar">
+    <div class="stat"><span class="stat-num">{{ tasks.length }}</span><span class="stat-label">Total</span></div>
+    <div class="stat pending"><span class="stat-num">{{ pendingCount }}</span><span class="stat-label">Pending</span></div>
+    <div class="stat done"><span class="stat-num">{{ completedCount }}</span><span class="stat-label">Completed</span></div>
+  </div>
+
+  <!-- ── Main content ── -->
+  <main class="main-content">
+
+    <!-- Left: Task list -->
+    <section class="list-panel">
+
+      <!-- Filters -->
+      <div class="filters-bar">
+        <select [(ngModel)]="filterPriority" (change)="applyFilters()">
+          <option value="">All Priorities</option>
+          <option value="High">🔴 High</option>
+          <option value="Medium">🟡 Medium</option>
+          <option value="Low">🟢 Low</option>
+        </select>
+
+        <select [(ngModel)]="filterCompleted" (change)="applyFilters()">
+          <option value="">All Status</option>
+          <option value="false">⏳ Pending</option>
+          <option value="true">✅ Completed</option>
+        </select>
+
+        <button class="btn-reset" (click)="resetFilters()">Reset</button>
+      </div>
+
+      <!-- Table header sorts -->
+      <div class="table-header">
+        <span class="th th-title sortable" (click)="setSort('title')">
+          Title {{ sortIcon('title') }}
+        </span>
+        <span class="th th-priority sortable" (click)="setSort('priority')">
+          Priority {{ sortIcon('priority') }}
+        </span>
+        <span class="th th-due sortable" (click)="setSort('dueDate')">
+          Due Date {{ sortIcon('dueDate') }}
+        </span>
+        <span class="th th-status sortable" (click)="setSort('isCompleted')">
+          Status {{ sortIcon('isCompleted') }}
+        </span>
+        <span class="th th-actions">Actions</span>
+      </div>
+
+      <!-- Loading / empty / error -->
+      <div class="list-state" *ngIf="loading">
+        <div class="spinner-lg"></div>
+        <span>Loading tasks…</span>
+      </div>
+
+      <div class="list-state" *ngIf="!loading && error">
+        <span class="state-error">⚠ {{ error }}</span>
+        <button class="btn-retry" (click)="loadTasks()">Retry</button>
+      </div>
+
+      <div class="list-state" *ngIf="!loading && !error && tasks.length === 0">
+        <span class="state-empty">📋 No tasks found. Add one →</span>
+      </div>
+
+      <!-- Task rows -->
+      <div *ngIf="!loading && !error">
+        <div
+          class="task-row"
+          *ngFor="let task of tasks"
+          [class.completed]="task.isCompleted"
+          [class.editing]="editTask?.id === task.id"
+          [class.overdue]="isOverdue(task)"
+        >
+          <div class="td td-title">
+            <input type="checkbox" [checked]="task.isCompleted"
+                   (change)="onToggle(task)" title="Toggle complete" />
+            <span class="task-title">{{ task.title }}</span>
+            <span *ngIf="task.description" class="task-desc" title="{{ task.description }}">
+              {{ task.description }}
+            </span>
+          </div>
+
+          <div class="td td-priority">
+            <span class="badge" [ngClass]="priorityClass(task.priority)">{{ task.priority }}</span>
+          </div>
+
+          <div class="td td-due">
+            <span *ngIf="task.dueDate; else noDue" [class.overdue-text]="isOverdue(task)">
+              {{ task.dueDate | date:'MMM d, y' }}
+            </span>
+            <ng-template #noDue><span class="muted">—</span></ng-template>
+          </div>
+
+          <div class="td td-status">
+            <span class="status-chip" [class.status-done]="task.isCompleted">
+              {{ task.isCompleted ? '✅ Done' : '⏳ Pending' }}
+            </span>
+          </div>
+
+          <div class="td td-actions">
+            <button class="btn-action edit"   (click)="onEdit(task)"   title="Edit">✏️</button>
+            <button class="btn-action delete" (click)="onDelete(task)" title="Delete">🗑️</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Form panel -->
+    <aside class="form-panel">
+      <app-task-form
+        [editTask]="editTask"
+        (saved)="onTaskSaved($event)"
+        (cancelled)="onCancelEdit()">
+      </app-task-form>
+    </aside>
+
+  </main>
+
+  <!-- Toast notification -->
+  <div class="toast" [class.visible]="toast">{{ toast }}</div>
+
+</div>
